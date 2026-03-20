@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="neo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartFocus — AI Productivity Assistant</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Syne:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loading-screen" class="loading-screen">
+  <div class="loader-content">
+    <div class="loader-logo">
+      <span class="logo-sf">SF</span>
+      <div class="loader-ring"></div>
+    </div>
+    <div class="loader-text" id="loader-text">Initializing SmartFocus...</div>
+    <div class="loader-bar"><div class="loader-bar-fill" id="loader-fill"></div></div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+<!-- CONFIRM MODAL -->
+<div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card modal-sm confirm-card">
+    <div class="confirm-icon" id="confirm-icon">⚠️</div>
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p id="confirm-msg" class="confirm-msg"></p>
+    <div class="confirm-actions">
+      <button class="btn-ghost" onclick="confirmResolve(false)">Cancel</button>
+      <button class="btn-danger" id="confirm-ok-btn" onclick="confirmResolve(true)">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen" class="auth-screen hidden">
+  <div class="auth-bg">
+    <div class="auth-orb orb1"></div>
+    <div class="auth-orb orb2"></div>
+    <div class="auth-orb orb3"></div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">SmartFocus</span>
+    </div>
+    <div class="auth-tagline" data-i18n="tagline">Your AI-Powered Productivity OS</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')" data-i18n="login">Login</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')" data-i18n="signup">Sign Up</button>
+    </div>
+    <!-- Login Form -->
+    <div id="login-form" class="auth-form">
+      <div class="input-group">
+        <label data-i18n="email">Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email">
+        <span class="input-error" id="login-email-error"></span>
+      </div>
+      <div class="input-group">
+        <label data-i18n="password">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+          <button class="pw-toggle" onclick="togglePw('login-password',this)" aria-label="Show password">👁</button>
+        </div>
+        <span class="input-error" id="login-pw-error"></span>
+      </div>
+      <button class="btn-primary" onclick="handleLogin()" data-i18n="loginBtn">Login →</button>
+      <div class="auth-divider"><span data-i18n="or">or</span></div>
+      <!-- Saved accounts quick-switch -->
+      <div id="saved-accounts-auth" class="saved-accounts-auth"></div>
+      <button class="btn-demo" onclick="loadDemo()" data-i18n="tryDemo">✨ Try Demo Mode</button>
+    </div>
+    <!-- Signup Form -->
+    <div id="signup-form" class="auth-form hidden">
+      <div class="input-group">
+        <label data-i18n="name">Full Name</label>
+        <input type="text" id="signup-name" placeholder="Alex Rivera" autocomplete="name">
+        <span class="input-error" id="signup-name-error"></span>
+      </div>
+      <div class="input-group">
+        <label data-i18n="email">Email</label>
+        <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email">
+        <span class="input-error" id="signup-email-error"></span>
+      </div>
+      <div class="input-group">
+        <label data-i18n="password">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="signup-password" placeholder="Min 6 chars" autocomplete="new-password">
+          <button class="pw-toggle" onclick="togglePw('signup-password',this)" aria-label="Show password">👁</button>
+        </div>
+        <span class="input-error" id="signup-pw-error"></span>
+      </div>
+      <button class="btn-primary" onclick="handleSignup()" data-i18n="signupBtn">Create Account →</button>
+      <div class="auth-divider"><span data-i18n="or">or</span></div>
+      <button class="btn-demo" onclick="loadDemo()" data-i18n="tryDemo">✨ Try Demo Mode</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="app hidden">
+
+  <!-- SIDEBAR OVERLAY -->
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">⚡</span>
+      <span class="logo-text">SmartFocus</span>
+      <button class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Close menu">✕</button>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="showSection('dashboard');closeSidebar()" data-section="dashboard">
+        <span class="nav-icon">⬡</span><span class="nav-label" data-i18n="dashboard">Dashboard</span>
+      </button>
+      <button class="nav-item" onclick="showSection('timer');closeSidebar()" data-section="timer">
+        <span class="nav-icon">◎</span><span class="nav-label" data-i18n="focusTimer">Focus Timer</span>
+      </button>
+      <button class="nav-item" onclick="showSection('tasks');closeSidebar()" data-section="tasks">
+        <span class="nav-icon">⊡</span><span class="nav-label" data-i18n="tasks">Tasks</span>
+      </button>
+      <button class="nav-item" onclick="showSection('analytics');closeSidebar()" data-section="analytics">
+        <span class="nav-icon">⟁</span><span class="nav-label" data-i18n="analytics">Analytics</span>
+      </button>
+      <button class="nav-item" onclick="showSection('achievements');closeSidebar()" data-section="achievements">
+        <span class="nav-icon">✦</span><span class="nav-label" data-i18n="achievements">Achievements</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="xp-widget">
+        <div class="xp-level" id="sidebar-level">Lv 1</div>
+        <div class="xp-bar-wrap"><div class="xp-bar-fill" id="sidebar-xp-bar"></div></div>
+        <div class="xp-label" id="sidebar-xp-label">0 / 100 XP</div>
+      </div>
+      <div class="sidebar-actions">
+        <button class="icon-btn" onclick="openSettings()" title="Settings" aria-label="Settings">⚙</button>
+        <button class="icon-btn" onclick="openLangModal()" title="Language" aria-label="Language">🌐</button>
+        <button class="icon-btn" onclick="cycleTheme()" title="Theme" aria-label="Toggle theme">◑</button>
+        <button class="icon-btn" onclick="logout()" title="Logout" aria-label="Logout">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+      <div class="topbar-greeting">
+        <span data-i18n="hello">Hello</span>, <span id="greeting-name" class="gradient-text">User</span> 👋
+      </div>
+      <div class="topbar-right">
+        <div class="streak-badge" id="streak-badge"><span>🔥</span><span id="streak-count">0</span></div>
+        <!-- AVATAR DROPDOWN -->
+        <div class="avatar-wrap" id="avatar-wrap">
+          <div class="user-avatar" id="user-avatar" onclick="toggleAvatarDropdown()" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">A</div>
+          <div class="avatar-dropdown hidden" id="avatar-dropdown" role="menu">
+            <div class="dd-current-user" id="dd-current-user">
+              <div class="dd-avatar" id="dd-avatar">A</div>
+              <div class="dd-info">
+                <div class="dd-name" id="dd-name">User</div>
+                <div class="dd-email" id="dd-email">user@email.com</div>
+              </div>
+              <span class="dd-active-badge">● Active</span>
+            </div>
+            <div class="dd-divider"></div>
+            <div class="dd-section-label">Saved Accounts</div>
+            <div id="dd-account-list" class="dd-account-list"></div>
+            <div class="dd-divider"></div>
+            <button class="dd-item" onclick="addNewAccountDD()"><span>➕</span> Add New Account</button>
+            <button class="dd-item" onclick="openSettingsTo('pw')"><span>🔑</span> Change Password</button>
+            <button class="dd-item" onclick="exportData()"><span>📤</span> Export Data</button>
+            <button class="dd-item danger" onclick="logout()"><span>⏻</span> Logout</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="section-dashboard" class="section active">
+      <div class="section-header">
+        <h1 class="section-title" data-i18n="dashboardTitle">Productivity Hub</h1>
+        <div class="date-display" id="date-display"></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon">⏱</div><div class="stat-value" id="stat-focus-time">0m</div><div class="stat-label" data-i18n="focusTime">Focus Time Today</div><div class="stat-trend" id="trend-focus">+0%</div></div>
+        <div class="stat-card"><div class="stat-icon">✓</div><div class="stat-value" id="stat-tasks-done">0</div><div class="stat-label" data-i18n="tasksCompleted">Tasks Completed</div><div class="stat-trend" id="trend-tasks">+0%</div></div>
+        <div class="stat-card"><div class="stat-icon">⚡</div><div class="stat-value" id="stat-productivity">0%</div><div class="stat-label" data-i18n="productivity">Productivity</div><div class="stat-trend" id="trend-prod">+0%</div></div>
+        <div class="stat-card"><div class="stat-icon">◎</div><div class="stat-value" id="stat-focus-score">0</div><div class="stat-label" data-i18n="focusScore">Focus Score</div><div class="stat-trend" id="trend-score">+0</div></div>
+      </div>
+      <div class="dashboard-lower">
+        <div class="glass-card insight-card">
+          <div class="card-header"><span class="card-icon">🤖</span><h2 data-i18n="aiInsights">AI Insights</h2></div>
+          <div class="insight-display"><div class="insight-text" id="insight-text">Analyzing patterns...</div><div class="insight-sub" id="insight-sub"></div></div>
+          <div class="insight-dots" id="insight-dots"></div>
+          <button class="btn-ghost" onclick="nextInsight()">Next Insight →</button>
+        </div>
+        <div class="glass-card quick-timer-card" onclick="showSection('timer')">
+          <div class="card-header"><span class="card-icon">◎</span><h2>Quick Focus</h2></div>
+          <div class="mini-timer-display" id="mini-timer-display">25:00</div>
+          <div class="mini-timer-status" id="mini-timer-status">Tap to start session</div>
+          <div class="mini-progress-ring"><svg viewBox="0 0 80 80"><circle class="ring-bg" cx="40" cy="40" r="32"/><circle class="ring-fill" id="mini-ring" cx="40" cy="40" r="32" stroke-dasharray="201" stroke-dashoffset="201"/></svg></div>
+        </div>
+        <div class="glass-card goal-card">
+          <div class="card-header"><span class="card-icon">🎯</span><h2>Daily Goal</h2></div>
+          <div class="goal-input-row">
+            <input type="number" id="goal-input" min="1" max="480" value="120">
+            <span class="goal-unit">min</span>
+            <button class="btn-sm" onclick="setGoal()">Set</button>
+          </div>
+          <div class="goal-progress">
+            <div class="goal-numbers"><span id="goal-current">0</span>/<span id="goal-target">120</span> min</div>
+            <div class="progress-bar-wrap"><div class="progress-bar-fill" id="goal-bar" style="width:0%"></div><div class="progress-glow" id="goal-glow" style="left:0%"></div></div>
+            <div class="goal-pct" id="goal-pct">0%</div>
+          </div>
+          <div class="session-goal-info" id="session-goal-info"></div>
+          <div class="goal-celebrate hidden" id="goal-celebrate"><span class="celebrate-emoji">🎉</span><span>Goal Achieved!</span></div>
+        </div>
+      </div>
+      <div class="glass-card chart-card">
+        <div class="card-header"><span class="card-icon">📈</span><h2>Weekly Overview</h2></div>
+        <div class="mini-chart" id="mini-chart"></div>
+      </div>
+    </section>
+
+    <!-- TIMER -->
+    <section id="section-timer" class="section hidden">
+      <div class="section-header">
+        <h1 class="section-title">Focus Timer</h1>
+        <button class="btn-ghost btn-sm" onclick="openSessionConfig()">⚙ Configure</button>
+      </div>
+      <div class="timer-center">
+        <div class="timer-ring-wrap">
+          <svg class="timer-svg" viewBox="0 0 300 300">
+            <defs>
+              <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--cyan)"/>
+                <stop offset="100%" stop-color="var(--purple)"/>
+              </linearGradient>
+            </defs>
+            <circle class="timer-track" cx="150" cy="150" r="130"/>
+            <circle class="timer-progress" id="timer-circle" cx="150" cy="150" r="130" stroke-dasharray="816.8" stroke-dashoffset="0" stroke="url(#timerGrad)"/>
+          </svg>
+          <div class="timer-display-wrap">
+            <div class="timer-mode-label" id="timer-mode-label">FOCUS</div>
+            <div class="timer-display" id="timer-display">25:00</div>
+            <div class="timer-session-info" id="timer-session-info">Session 1 of 4</div>
+          </div>
+        </div>
+        <div class="timer-presets">
+          <button class="preset-btn" onclick="setPreset(10,this)">10 min</button>
+          <button class="preset-btn active" onclick="setPreset(25,this)">25 min</button>
+          <button class="preset-btn" onclick="setPreset(50,this)">50 min</button>
+        </div>
+        <div class="timer-controls">
+          <button class="timer-btn" onclick="resetTimer()" aria-label="Reset">↺</button>
+          <button class="timer-btn primary" id="btn-start" onclick="toggleTimer()" aria-label="Start/Pause">▶</button>
+          <button class="timer-btn" onclick="skipToBreak()" aria-label="Skip" title="Skip to break">⏭</button>
+        </div>
+        <div class="pomodoro-dots" id="pomodoro-dots"></div>
+        <div class="timer-session-goal glass-card" id="timer-session-goal"></div>
+        <div class="session-stats glass-card">
+          <div class="ss-item"><div class="ss-val" id="ss-sessions">0</div><div class="ss-label">Sessions</div></div>
+          <div class="ss-item"><div class="ss-val" id="ss-total">0m</div><div class="ss-label">Total Focus</div></div>
+          <div class="ss-item"><div class="ss-val" id="ss-distractions">0</div><div class="ss-label">Distractions</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TASKS -->
+    <section id="section-tasks" class="section hidden">
+      <div class="section-header">
+        <h1 class="section-title">Tasks</h1>
+      </div>
+      <div class="task-add-card glass-card">
+        <div class="task-input-row">
+          <input type="text" id="task-input" placeholder="Add a new task..." onkeydown="if(event.key==='Enter')addTask()">
+          <select id="task-priority">
+            <option value="high">🔴 High</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+          <button class="btn-primary btn-add" onclick="addTask()">+ Add</button>
+        </div>
+      </div>
+      <div class="tasks-columns">
+        <div class="tasks-col">
+          <div class="col-header"><span class="col-dot dot-pending"></span><h2>Pending</h2><span class="task-count" id="pending-count">0</span></div>
+          <div class="task-list" id="pending-list"><div class="empty-state" id="empty-pending"><span>🚀</span><p>No tasks yet. Start your focus journey!</p></div></div>
+        </div>
+        <div class="tasks-col">
+          <div class="col-header"><span class="col-dot dot-done"></span><h2>Completed</h2><span class="task-count" id="done-count">0</span></div>
+          <div class="task-list" id="done-list"><div class="empty-state" id="empty-done"><span>✨</span><p>Complete tasks to see them here</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="section-analytics" class="section hidden">
+      <div class="section-header"><h1 class="section-title">Analytics</h1></div>
+      <div class="analytics-grid">
+        <div class="glass-card analytics-chart-card">
+          <div class="card-header"><span class="card-icon">📊</span><h2>Weekly Focus (mins)</h2></div>
+          <div class="bar-chart" id="weekly-chart"></div>
+        </div>
+        <div class="glass-card behavior-card">
+          <div class="card-header"><span class="card-icon">🧠</span><h2>Behavior Intelligence</h2></div>
+          <div class="behavior-list" id="behavior-list"></div>
+        </div>
+        <div class="glass-card heatmap-card">
+          <div class="card-header"><span class="card-icon">🗓</span><h2>Activity Heatmap</h2></div>
+          <div class="heatmap" id="heatmap"></div>
+        </div>
+        <div class="glass-card compare-card">
+          <div class="card-header"><span class="card-icon">⚡</span><h2>Today vs Yesterday</h2></div>
+          <div class="compare-bars" id="compare-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section id="section-achievements" class="section hidden">
+      <div class="section-header"><h1 class="section-title">Achievements</h1></div>
+      <div class="xp-banner glass-card">
+        <div class="xp-info">
+          <div class="xp-level-big" id="xp-level-big">Level 1</div>
+          <div class="xp-title" id="xp-title">Novice Focuser</div>
+          <div class="xp-progress-wrap"><div class="xp-progress-fill" id="xp-progress-fill"></div></div>
+          <div class="xp-numbers" id="xp-numbers">0 / 100 XP</div>
+        </div>
+        <div class="xp-next">
+          <div class="xp-next-label">Next Level</div>
+          <div class="xp-next-title" id="xp-next-title">Focus Apprentice</div>
+        </div>
+      </div>
+      <div class="badges-grid" id="badges-grid"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-modal" class="modal hidden" onclick="closeSettingsIfOutside(event)" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="modal-card settings-card">
+    <div class="modal-header">
+      <h2>⚙ Settings</h2>
+      <button class="close-btn" onclick="closeSettings()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-section">
+        <h3>Account</h3>
+        <div class="setting-row"><span>Name</span><input type="text" id="settings-name" class="setting-input"></div>
+        <div class="setting-row"><span>Email</span><input type="email" id="settings-email" class="setting-input" readonly></div>
+        <button class="btn-sm btn-primary" onclick="saveAccountSettings()" style="margin-top:8px">Save Changes</button>
+      </div>
+      <div class="settings-section" id="settings-pw-section">
+        <h3>Change Password</h3>
+        <div class="setting-row"><input type="password" id="old-pw" placeholder="Current password" class="setting-input full"></div>
+        <div class="setting-row"><input type="password" id="new-pw" placeholder="New password (min 6 chars)" class="setting-input full"></div>
+        <button class="btn-sm btn-primary" onclick="changePassword()">Update Password</button>
+        <span class="input-error" id="pw-change-error"></span>
+      </div>
+      <!-- Session Config inline -->
+      <div class="settings-section">
+        <h3>⏱ Session Configuration</h3>
+        <div class="cfg-grid">
+          <div class="cfg-item"><label class="cfg-label">Focus Duration (min)</label><input type="number" id="cfg-session-dur" class="cfg-input" min="1" max="180" value="25"></div>
+          <div class="cfg-item"><label class="cfg-label">Sessions / Day Goal</label><input type="number" id="cfg-sessions-day" class="cfg-input" min="1" max="20" value="4"></div>
+          <div class="cfg-item"><label class="cfg-label">Short Break (min)</label><input type="number" id="cfg-break-dur" class="cfg-input" min="1" max="60" value="5"></div>
+          <div class="cfg-item"><label class="cfg-label">Long Break (min)</label><input type="number" id="cfg-long-break" class="cfg-input" min="1" max="120" value="15"></div>
+        </div>
+        <div class="cfg-toggles">
+          <label class="toggle-row"><span>Enable Breaks</span><div class="toggle-switch"><input type="checkbox" id="cfg-breaks-enabled" checked><span class="toggle-slider"></span></div></label>
+          <label class="toggle-row"><span>Auto-start Next Session</span><div class="toggle-switch"><input type="checkbox" id="cfg-auto-start"><span class="toggle-slider"></span></div></label>
+          <label class="toggle-row"><span>Goal by Sessions (not time)</span><div class="toggle-switch"><input type="checkbox" id="cfg-goal-sessions"><span class="toggle-slider"></span></div></label>
+        </div>
+        <button class="btn-sm btn-primary" onclick="saveSessionConfig()" style="margin-top:12px">Apply Config</button>
+      </div>
+      <!-- Theme -->
+      <div class="settings-section">
+        <h3>Theme</h3>
+        <div class="theme-options">
+          <button class="theme-opt" onclick="setTheme('dark')" data-theme-opt="dark">🌑 Dark</button>
+          <button class="theme-opt" onclick="setTheme('light')" data-theme-opt="light">☀ Light</button>
+          <button class="theme-opt" onclick="setTheme('neo')" data-theme-opt="neo">⚡ Neo</button>
+        </div>
+      </div>
+      <!-- Data Management -->
+      <div class="settings-section">
+        <h3>📦 Data Management</h3>
+        <div class="data-mgmt-grid">
+          <button class="data-btn" onclick="exportData()">
+            <span class="data-btn-icon">📤</span>
+            <span class="data-btn-text"><strong>Export Data</strong><small>Download JSON backup</small></span>
+          </button>
+          <label class="data-btn" for="import-file">
+            <span class="data-btn-icon">📥</span>
+            <span class="data-btn-text"><strong>Import Data</strong><small>Restore from backup</small></span>
+            <input type="file" id="import-file" accept=".json" onchange="handleImportFile(event)" style="display:none">
+          </label>
+        </div>
+        <div id="import-preview-zone" class="import-preview-zone hidden">
+          <div class="import-preview-info" id="import-preview-info"></div>
+          <div class="import-mode-row">
+            <label><input type="radio" name="import-mode" value="replace" checked> Replace all data</label>
+            <label><input type="radio" name="import-mode" value="merge"> Merge with current</label>
+          </div>
+          <div class="import-btn-row">
+            <button class="btn-primary btn-sm" onclick="confirmImport()">Import Now</button>
+            <button class="btn-ghost btn-sm" onclick="cancelImport()">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <!-- Danger -->
+      <div class="settings-section">
+        <h3 style="color:var(--red)">⚠ Danger Zone</h3>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn-danger" onclick="resetAllData()">Reset All My Data</button>
+          <button class="btn-danger" onclick="deleteAccount()">Delete My Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SESSION CONFIG MODAL -->
+<div id="session-config-modal" class="modal hidden" onclick="if(event.target===this)closeSessionConfig()" role="dialog" aria-modal="true">
+  <div class="modal-card modal-md">
+    <div class="modal-header">
+      <h2>⚙ Session Configuration</h2>
+      <button class="close-btn" onclick="closeSessionConfig()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cfg-grid">
+        <div class="cfg-item">
+          <label class="cfg-label">Focus Duration (min)</label>
+          <input type="number" id="scfg-dur" class="cfg-input" min="1" max="180" value="25" oninput="updateCfgPreview()">
+          <div class="cfg-presets">
+            <button class="cfg-preset" onclick="setScfg('scfg-dur',10)">10</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-dur',25)">25</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-dur',50)">50</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-dur',90)">90</button>
+          </div>
+        </div>
+        <div class="cfg-item">
+          <label class="cfg-label">Sessions Per Day</label>
+          <input type="number" id="scfg-count" class="cfg-input" min="1" max="20" value="4" oninput="updateCfgPreview()">
+          <div class="cfg-presets">
+            <button class="cfg-preset" onclick="setScfg('scfg-count',2)">2</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-count',4)">4</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-count',6)">6</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-count',8)">8</button>
+          </div>
+        </div>
+        <div class="cfg-item">
+          <label class="cfg-label">Short Break (min)</label>
+          <input type="number" id="scfg-break" class="cfg-input" min="1" max="60" value="5">
+          <div class="cfg-presets">
+            <button class="cfg-preset" onclick="setScfg('scfg-break',5)">5</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-break',10)">10</button>
+          </div>
+        </div>
+        <div class="cfg-item">
+          <label class="cfg-label">Long Break (min)</label>
+          <input type="number" id="scfg-longbreak" class="cfg-input" min="1" max="120" value="15">
+          <div class="cfg-presets">
+            <button class="cfg-preset" onclick="setScfg('scfg-longbreak',10)">10</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-longbreak',15)">15</button>
+            <button class="cfg-preset" onclick="setScfg('scfg-longbreak',30)">30</button>
+          </div>
+        </div>
+      </div>
+      <div class="cfg-toggles">
+        <label class="toggle-row"><span>Enable Breaks</span><div class="toggle-switch"><input type="checkbox" id="scfg-breaks" checked><span class="toggle-slider"></span></div></label>
+        <label class="toggle-row"><span>Auto-start Next Session</span><div class="toggle-switch"><input type="checkbox" id="scfg-autostart"><span class="toggle-slider"></span></div></label>
+        <label class="toggle-row"><span>Track Goal by Sessions (not minutes)</span><div class="toggle-switch"><input type="checkbox" id="scfg-bysessions" oninput="updateCfgPreview()"><span class="toggle-slider"></span></div></label>
+      </div>
+      <div class="cfg-preview-box glass-card" id="cfg-preview-box">
+        <span class="cfg-preview-label">Daily Goal Preview →</span>
+        <span class="cfg-preview-val" id="cfg-preview-val">4 sessions × 25 min = 100 min total</span>
+      </div>
+      <button class="btn-primary" onclick="saveSessionConfigModal()" style="margin-top:16px;width:100%">✓ Apply Configuration</button>
+    </div>
+  </div>
+</div>
+
+<!-- LANGUAGE MODAL -->
+<div id="lang-modal" class="modal hidden" onclick="if(event.target===this)closeLangModal()" role="dialog" aria-modal="true">
+  <div class="modal-card modal-sm">
+    <div class="modal-header">
+      <h2>🌐 Language</h2>
+      <button class="close-btn" onclick="closeLangModal()">✕</button>
+    </div>
+    <div class="lang-options">
+      <button class="lang-opt" id="lang-en" onclick="setLanguage('en')">🇬🇧 English</button>
+      <button class="lang-opt" id="lang-hi" onclick="setLanguage('hi')">🇮🇳 हिंदी</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
