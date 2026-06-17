@@ -4,7 +4,7 @@
 
 SmartFocus is a premium AI-powered productivity web application designed to help users track focus, analyze behavior, and improve efficiency — all without using any backend or external APIs.
 
----
+---  
 
 ## 🧠 Project Vision
 
